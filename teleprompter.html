@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teleprompter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      :root {
+        --primary-color: #6366f1;
+        --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --text-color: #1f2937;
+        --card-bg: rgba(255, 255, 255, 0.9);
+        --prompter-bg: #000;
+        --prompter-text: #fff;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        background: var(--bg-gradient);
+        color: var(--text-color);
+      }
+
+      /* WYSIWYG Design System - All menus black with white text */
+      .menu-container {
+        background: #000;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      /* Controls Section - Black background, white text */
+      .controls {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        padding: 1rem 2rem;
+        background: #000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 2rem;
+        z-index: 1000;
+        transition: opacity 0.3s ease;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .controls.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .controls button,
+      .controls input[type="range"] {
+        font-family: "Inter", sans-serif;
+        background: #111;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .controls button {
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+      }
+
+      .controls button:hover {
+        background: #222;
+        border-color: rgba(255, 255, 255, 0.4);
+        transform: translateY(-2px);
+      }
+
+      .controls button.active {
+        background: #059669;
+        border-color: #059669;
+      }
+
+      .controls button.secondary {
+        background: transparent;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        color: #aaa;
+      }
+
+      .controls button.secondary:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.5);
+      }
+
+      /* Active/Latched state - clearly visible */
+      .controls button.secondary.active {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: #fff;
+        color: #fff;
+        font-weight: 700;
+      }
+
+      .controls button.secondary.active:hover {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: #fff;
+      }
+
+      /* Radio button style - latching */
+      .controls button.radio-btn {
+        background: transparent;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        color: #aaa;
+        position: relative;
+      }
+
+      .controls button.radio-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.5);
+      }
+
+      /* Active state - latched */
+      .controls button.radio-btn.active {
+        background: #059669;
+        border-color: #059669;
+        color: #fff;
+        box-shadow: 0 0 10px rgba(5, 150, 105, 0.5);
+      }
+
+      .controls button.radio-btn.active:hover {
+        background: #047857;
+        border-color: #047857;
+      }
+
+      .control-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #fff;
+      }
+
+      .control-group label {
+        font-size: 0.9rem;
+        color: #aaa;
+      }
+
+      .control-group input[type="range"] {
+        width: 100px;
+        cursor: pointer;
+      }
+
+      .wpm-display {
+        color: #fff;
+        font-size: 0.8rem;
+        min-width: 40px;
+        text-align: right;
+      }
+
+      /* Textarea Input - Black background, white text */
+      .input-area {
+        width: 90%;
+        max-width: 800px;
+        margin-top: 2rem;
+      }
+
+      textarea {
+        width: 100%;
+        height: 300px;
+        padding: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        background: #000;
+        color: #fff;
+        font-family: "Inter", sans-serif;
+        font-size: 1.1rem;
+        resize: vertical;
+        outline: none;
+        transition: all 0.3s ease;
+      }
+
+      textarea::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      textarea:focus {
+        border-color: rgba(255, 255, 255, 0.5);
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
+      }
+
+      .start-btn {
+        margin-top: 1rem;
+        background: #000;
+        color: #fff;
+        border: 2px solid #fff;
+        padding: 1rem 2.5rem;
+        border-radius: 12px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .start-btn:hover {
+        background: #fff;
+        color: #000;
+        transform: translateY(-2px);
+      }
+
+      /* Teleprompter View */
+      .prompter-container {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--prompter-bg);
+        overflow: hidden;
+        z-index: 2000;
+      }
+
+      .prompter-container.active {
+        display: block;
+      }
+
+      /* Prompt text wrapper - handles both positioning and mirroring */
+      .prompter-wrapper {
+        position: relative;
+        top: 50%;
+        transform-origin: center center;
+        transition: transform 0.1s linear;
+        padding: 100vh 10% 100vh 10%;
+      }
+
+      /* Mirror modes - all transforms applied to wrapper */
+      .prompter-container.mirror-horizontal .prompter-wrapper {
+        transform: translateY(-50%) scaleX(-1);
+      }
+
+      .prompter-container.mirror-vertical .prompter-wrapper {
+        transform: translateY(-50%) scaleY(-1);
+      }
+
+      .prompter-container.mirror-both .prompter-wrapper {
+        transform: translateY(-50%) scaleX(-1) scaleY(-1);
+      }
+
+      .prompter-container:not(.mirror-horizontal):not(.mirror-vertical):not(
+          .mirror-both
+        )
+        .prompter-wrapper {
+        transform: translateY(-50%);
+      }
+
+      .prompter-text {
+        color: var(--prompter-text);
+        font-size: 3rem;
+        line-height: 1.6;
+        text-align: center;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      /* Countdown Overlay */
+      .countdown-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--prompter-bg);
+        z-index: 2500;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .countdown-overlay.active {
+        display: flex;
+      }
+
+      .countdown-number {
+        font-size: 15rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        animation: countdownPulse 1s ease-in-out;
+      }
+
+      @keyframes countdownPulse {
+        0% {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+        50% {
+          transform: scale(1.2);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      /* Exit Button */
+      .exit-btn {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1rem;
+        z-index: 2100;
+        transition: all 0.3s ease;
+      }
+
+      .exit-btn:hover {
+        background: rgba(255, 255, 255, 0.4);
+      }
+
+      /* Hint overlay */
+      .hint {
+        position: fixed;
+        bottom: 2rem;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.9rem;
+        z-index: 1500;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .hint.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Controls (visible in setup mode) -->
+    <div class="controls" id="controls">
+      <div class="control-group">
+        <label for="speed">Speed:</label>
+        <input
+          type="range"
+          id="speed"
+          min="50"
+          max="300"
+          value="150"
+          step="10"
+        />
+        <span class="wpm-display" id="wpmDisplay">150 WPM</span>
+      </div>
+      <div class="control-group">
+        <label for="fontSize">Size:</label>
+        <input
+          type="range"
+          id="fontSize"
+          min="1.5"
+          max="5"
+          value="3"
+          step="0.1"
+        />
+        <span class="wpm-display" id="fontSizeDisplay">3rem</span>
+      </div>
+      <div class="control-group">
+        <button
+          class="secondary"
+          id="mirrorHorizontal"
+          onclick="setMirrorMode('horizontal')"
+        >
+          <i class="fas fa-arrows-alt-h"></i> H-Mirror
+        </button>
+        <button
+          class="secondary"
+          id="mirrorVertical"
+          onclick="setMirrorMode('vertical')"
+        >
+          <i class="fas fa-arrows-alt-v"></i> V-Mirror
+        </button>
+        <button
+          class="secondary"
+          id="mirrorBoth"
+          onclick="setMirrorMode('both')"
+        >
+          <i class="fas fa-compress-arrows-alt"></i> Both
+        </button>
+        <button
+          class="secondary"
+          id="mirrorNone"
+          onclick="setMirrorMode('none')"
+        >
+          <i class="fas fa-times"></i> None
+        </button>
+      </div>
+    </div>
+
+    <!-- Input Section -->
+    <div class="input-area">
+      <textarea
+        id="promptInput"
+        placeholder="Paste your script here..."
+      ></textarea>
+      <div style="display: flex; gap: 1rem; justify-content: center">
+        <button class="start-btn" onclick="startPrompter()">
+          <i class="fas fa-play"></i> Start Teleprompter
+        </button>
+      </div>
+    </div>
+
+    <!-- Teleprompter View -->
+    <div class="prompter-container" id="prompterView">
+      <button class="exit-btn" onclick="exitPrompter()">
+        <i class="fas fa-times"></i> Exit
+      </button>
+      <div class="hint" id="hint">
+        Press <strong>Space</strong> to pause/resume • <strong>M</strong> to
+        mirror • <strong>Esc</strong> to exit
+      </div>
+      <div class="prompter-wrapper">
+        <div class="prompter-text" id="prompterContent"></div>
+      </div>
+    </div>
+
+    <script>
+      const promptInput = document.getElementById("promptInput");
+      const prompterView = document.getElementById("prompterView");
+      const prompterContent = document.getElementById("prompterContent");
+      const controls = document.getElementById("controls");
+      const hint = document.getElementById("hint");
+      const speedInput = document.getElementById("speed");
+      const wpmDisplay = document.getElementById("wpmDisplay");
+      const fontSizeInput = document.getElementById("fontSize");
+      const fontSizeDisplay = document.getElementById("fontSizeDisplay");
+      const mirrorHorizontal = document.getElementById("mirrorHorizontal");
+      const mirrorVertical = document.getElementById("mirrorVertical");
+      const mirrorBoth = document.getElementById("mirrorBoth");
+      const mirrorNone = document.getElementById("mirrorNone");
+
+      let isScrolling = false;
+      let scrollPosition = 0;
+      let animationFrameId = null;
+      let lastTimestamp = null;
+
+      function startPrompter() {
+        const text = promptInput.value.trim();
+        if (!text) {
+          alert("Please paste some text first!");
+          return;
+        }
+
+        // Show countdown
+        showCountdown(() => {
+          prompterContent.textContent = text;
+          prompterView.classList.add("active");
+          controls.classList.remove("hidden");
+          hint.classList.add("show");
+
+          // Apply initial styles
+          updateFontSize();
+          updateWpmDisplay();
+          updateMirror();
+
+          // Reset scroll position
+          scrollPosition = 0;
+          prompterView.scrollTop = 0;
+
+          // Start scrolling
+          isScrolling = true;
+          lastTimestamp = null;
+          scroll();
+
+          // Auto-hide controls after 2 seconds
+          setTimeout(() => {
+            controls.classList.add("hidden");
+          }, 2000);
+        });
+      }
+
+      function showCountdown(callback) {
+        const countdownOverlay = document.createElement("div");
+        countdownOverlay.className = "countdown-overlay active";
+        countdownOverlay.innerHTML = `<div class="countdown-number">3</div>`;
+        document.body.appendChild(countdownOverlay);
+
+        let count = 3;
+        const countdownNumber =
+          countdownOverlay.querySelector(".countdown-number");
+
+        const interval = setInterval(() => {
+          count--;
+          if (count > 0) {
+            countdownNumber.textContent = count;
+            // Reset animation
+            countdownNumber.style.animation = "none";
+            setTimeout(() => {
+              countdownNumber.style.animation = "countdownPulse 1s ease-in-out";
+            }, 10);
+          } else {
+            clearInterval(interval);
+            countdownOverlay.classList.remove("active");
+            setTimeout(() => {
+              document.body.removeChild(countdownOverlay);
+              callback();
+            }, 500);
+          }
+        }, 1000);
+      }
+
+      function exitPrompter() {
+        isScrolling = false;
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        prompterView.classList.remove("active");
+        controls.classList.remove("hidden");
+        hint.classList.remove("show");
+      }
+
+      function scroll() {
+        if (!isScrolling) return;
+
+        const wpm = parseInt(speedInput.value);
+        const deltaTime = lastTimestamp ? Date.now() - lastTimestamp : 16;
+        lastTimestamp = Date.now();
+
+        // Calculate pixels per millisecond based on WPM
+        // Average word length is 5 characters + 1 space = 6 characters per word
+        const charsPerMinute = wpm * 6;
+        const charsPerMillisecond = charsPerMinute / 60000;
+        const charsVisible =
+          prompterView.clientHeight /
+          (parseInt(prompterContent.style.fontSize || "3rem") * 1.6);
+        const pixelsPerChar = prompterView.clientHeight / charsVisible;
+        const scrollAmount = charsPerMillisecond * pixelsPerChar * deltaTime;
+
+        scrollPosition += scrollAmount;
+        prompterView.scrollTop = scrollPosition;
+
+        animationFrameId = requestAnimationFrame(scroll);
+      }
+
+      function updateFontSize() {
+        const size = fontSizeInput.value;
+        prompterContent.style.fontSize = size + "rem";
+        fontSizeDisplay.textContent = size + "rem";
+      }
+
+      function updateWpmDisplay() {
+        const wpm = speedInput.value;
+        wpmDisplay.textContent = wpm + " WPM";
+      }
+
+      function updateMirror() {
+        // This function is now replaced by setMirrorMode
+      }
+
+      function setMirrorMode(mode) {
+        // Remove all mirror classes
+        prompterView.classList.remove(
+          "mirrored",
+          "mirror-horizontal",
+          "mirror-vertical",
+          "mirror-both",
+        );
+
+        // Add the appropriate class
+        switch (mode) {
+          case "horizontal":
+            prompterView.classList.add("mirror-horizontal");
+            break;
+          case "vertical":
+            prompterView.classList.add("mirror-vertical");
+            break;
+          case "both":
+            prompterView.classList.add("mirror-both");
+            break;
+          case "none":
+          default:
+            // No mirror class
+            break;
+        }
+
+        // Update button states
+        [mirrorHorizontal, mirrorVertical, mirrorBoth, mirrorNone].forEach(
+          (btn) => btn.classList.remove("active"),
+        );
+
+        switch (mode) {
+          case "horizontal":
+            mirrorHorizontal.classList.add("active");
+            break;
+          case "vertical":
+            mirrorVertical.classList.add("active");
+            break;
+          case "both":
+            mirrorBoth.classList.add("active");
+            break;
+          case "none":
+          default:
+            mirrorNone.classList.add("active");
+            break;
+        }
+      }
+
+      // Event Listeners
+      promptInput.addEventListener("input", () => {
+        if (prompterView.classList.contains("active")) {
+          prompterContent.textContent = promptInput.value;
+        }
+      });
+
+      speedInput.addEventListener("input", updateWpmDisplay);
+
+      fontSizeInput.addEventListener("input", updateFontSize);
+
+      // Set default mirror mode to none
+      setMirrorMode("none");
+
+      function getCurrentMirrorMode() {
+        if (prompterView.classList.contains("mirror-horizontal")) {
+          return "horizontal";
+        } else if (prompterView.classList.contains("mirror-vertical")) {
+          return "vertical";
+        } else if (prompterView.classList.contains("mirror-both")) {
+          return "both";
+        }
+        return "none";
+      }
+
+      // Keyboard Controls
+      document.addEventListener("keydown", (e) => {
+        if (!prompterView.classList.contains("active")) return;
+
+        switch (e.code) {
+          case "Space":
+            e.preventDefault();
+            isScrolling = !isScrolling;
+            if (isScrolling) {
+              lastTimestamp = null;
+              scroll();
+              controls.classList.remove("hidden");
+              setTimeout(() => controls.classList.add("hidden"), 2000);
+            }
+            break;
+          case "KeyM":
+            // Cycle through mirror modes
+            const currentMode = getCurrentMirrorMode();
+            const modes = ["none", "horizontal", "vertical", "both"];
+            const currentIndex = modes.indexOf(currentMode);
+            const nextMode = modes[(currentIndex + 1) % modes.length];
+            setMirrorMode(nextMode);
+            break;
+          case "Escape":
+            exitPrompter();
+            break;
+          case "ArrowUp":
+            e.preventDefault();
+            speedInput.value = Math.min(10, parseInt(speedInput.value) + 1);
+            break;
+          case "ArrowDown":
+            e.preventDefault();
+            speedInput.value = Math.max(1, parseInt(speedInput.value) - 1);
+            break;
+        }
+      });
+
+      // Show controls on mouse move
+      prompterView.addEventListener("mousemove", () => {
+        controls.classList.remove("hidden");
+        setTimeout(() => {
+          if (isScrolling) controls.classList.add("hidden");
+        }, 2000);
+      });
+    </script>
+  </body>
+</html>
